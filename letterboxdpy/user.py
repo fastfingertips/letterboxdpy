@@ -225,8 +225,12 @@ class User:
     def get_diary_recent(self) -> dict:
         return self.pages.profile.get_diary_recent()
 
-    def get_reviews(self) -> dict:
-        return self.pages.reviews.get_reviews()
+    def get_reviews(
+        self,
+        page: int | None = None,
+        max_pages: int | None = None,
+    ) -> dict:
+        return self.pages.reviews.get_reviews(page=page, max_pages=max_pages)
 
     def get_user_tags(self) -> dict:
         return self.pages.tags.get_user_tags()
