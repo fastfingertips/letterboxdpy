@@ -889,8 +889,8 @@ def main():
     parser.add_argument(
         "--max-pages",
         type=int,
-        default=5,
-        help="Number of review pages to scrape per user (default: 5 pages = 60 reviews, 0 for all)",
+        default=None,
+        help="Optional limit for number of review pages to scrape (default: None, scrapes all)",
     )
     parser.add_argument(
         "--all",
@@ -943,7 +943,11 @@ def main():
         ).strip()
         user2 = ans if ans else None
 
-    max_p = None if (args.all or args.max_pages <= 0) else args.max_pages
+    max_p = (
+        None
+        if (args.all or not args.max_pages or args.max_pages <= 0)
+        else args.max_pages
+    )
 
     # Scrape user 1
     with Progress(
@@ -952,10 +956,20 @@ def main():
         console=console,
     ) as progress:
         task1 = progress.add_task(f"Fetching reviews for @{user1}...", total=None)
+
+        def on_u1_page(pg, count):
+            progress.update(
+                task1,
+                description=f"Fetching reviews for @{user1}... (page {pg}, {count} reviews)",
+            )
+
         u1_instance = User(user1)
-        u1_reviews = u1_instance.get_reviews(max_pages=max_p)
+        u1_reviews = u1_instance.get_reviews(max_pages=max_p, on_page=on_u1_page)
+        total_u1 = len(u1_reviews.get("reviews", {}))
         progress.update(
-            task1, completed=True, description=f"Reviews for @{user1} fetched!"
+            task1,
+            completed=True,
+            description=f"Reviews for @{user1} fetched! ({total_u1} total)",
         )
 
     stats1 = analyze_user_reviews(user1, u1_reviews)
@@ -1025,10 +1039,20 @@ def main():
             console=console,
         ) as progress:
             task2 = progress.add_task(f"Fetching reviews for @{user2}...", total=None)
+
+            def on_u2_page(pg, count):
+                progress.update(
+                    task2,
+                    description=f"Fetching reviews for @{user2}... (page {pg}, {count} reviews)",
+                )
+
             u2_instance = User(user2)
-            u2_reviews = u2_instance.get_reviews(max_pages=max_p)
+            u2_reviews = u2_instance.get_reviews(max_pages=max_p, on_page=on_u2_page)
+            total_u2 = len(u2_reviews.get("reviews", {}))
             progress.update(
-                task2, completed=True, description=f"Reviews for @{user2} fetched!"
+                task2,
+                completed=True,
+                description=f"Reviews for @{user2} fetched! ({total_u2} total)",
             )
 
         stats2 = analyze_user_reviews(user2, u2_reviews)

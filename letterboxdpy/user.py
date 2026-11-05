@@ -1,4 +1,5 @@
 import re
+from collections.abc import Callable
 
 from letterboxdpy.constants.project import CURRENT_DAY, CURRENT_MONTH, CURRENT_YEAR
 from letterboxdpy.core.encoder import SecretsEncoder
@@ -229,8 +230,11 @@ class User:
         self,
         page: int | None = None,
         max_pages: int | None = None,
+        on_page: Callable[[int, int], None] | None = None,
     ) -> dict:
-        return self.pages.reviews.get_reviews(page=page, max_pages=max_pages)
+        return self.pages.reviews.get_reviews(
+            page=page, max_pages=max_pages, on_page=on_page
+        )
 
     def get_user_tags(self) -> dict:
         return self.pages.tags.get_user_tags()

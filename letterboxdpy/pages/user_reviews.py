@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 from letterboxdpy.constants.project import DOMAIN
 from letterboxdpy.core.scraper import parse_url
 from letterboxdpy.utils.movies_extractor import extract_movie_info
@@ -18,14 +20,18 @@ class UserReviews:
         self,
         page: int | None = None,
         max_pages: int | None = None,
+        on_page: Callable[[int, int], None] | None = None,
     ) -> dict:
-        return extract_user_reviews(self.url, page=page, max_pages=max_pages)
+        return extract_user_reviews(
+            self.url, page=page, max_pages=max_pages, on_page=on_page
+        )
 
 
 def extract_user_reviews(
     url: str,
     page: int | None = None,
     max_pages: int | None = None,
+    on_page: Callable[[int, int], None] | None = None,
 ) -> dict:
     """
     Returns a dictionary containing user reviews. The keys are unique log IDs,
@@ -42,6 +48,9 @@ def extract_user_reviews(
     current_page = page or 1
     data = {"reviews": {}}
     while True:
+        if on_page:
+            on_page(current_page, len(data["reviews"]))
+
         dom = parse_url(get_page_url(url, current_page))
 
         container = dom.find("div", {"class": ["viewing-list"]})
