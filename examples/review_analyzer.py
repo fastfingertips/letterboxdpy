@@ -25,10 +25,12 @@ import argparse
 import os
 import re
 import sys
+import webbrowser
 from collections import Counter
 from datetime import datetime
 
 from fastfingertips.terminal_utils import get_input
+from jinja2 import Environment, FileSystemLoader
 from rich import box
 from rich.console import Console
 from rich.panel import Panel
@@ -46,6 +48,25 @@ from letterboxdpy.utils.utils_file import JsonFile, build_path
 # ── Paths ──────────────────────────────────────────────────────────────────────
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 EXPORTS_DIR = os.path.join(SCRIPT_DIR, "exports")
+TEMPLATES_DIR = os.path.join(SCRIPT_DIR, "templates")
+
+
+class ReviewAnalyzerHtmlRenderer:
+    """Handles HTML report generation for review analysis using Jinja2 templates."""
+
+    TEMPLATE_NAME = "review_analyzer.html"
+
+    @classmethod
+    def render(cls, filepath: str, context: dict) -> None:
+        env = Environment(
+            loader=FileSystemLoader(TEMPLATES_DIR),
+            autoescape=True,
+        )
+        template = env.get_template(cls.TEMPLATE_NAME)
+        html_content = template.render(**context)
+        with open(filepath, "w", encoding="utf-8") as f:
+            f.write(html_content)
+
 
 # ── Multilingual Stopwords ────────────────────────────────────────────────────
 # Common English, Turkish, and generic film-review filler words
@@ -880,7 +901,12 @@ def main():
     parser.add_argument(
         "--export",
         action="store_true",
-        help="Export results to JSON in examples/exports/",
+        help="Export results to JSON and HTML report in examples/exports/",
+    )
+    parser.add_argument(
+        "--open",
+        action="store_true",
+        help="Automatically open the generated HTML report in the browser",
     )
 
     args = parser.parse_args()
@@ -933,7 +959,16 @@ def main():
         # Single user analysis
         display_single_user_summary(stats1, console, top_n=args.top_n)
 
-        if args.export:
+        if args.export or args.open:
+            metadata = {
+                "title": __title__,
+                "description": __description__,
+                "version": __version__,
+                "author": __author__,
+                "author_url": __author_url__,
+                "created_at": __created_at__,
+                "file_name": os.path.basename(__file__),
+            }
             export_payload = {
                 "generated_at": datetime.now().isoformat(),
                 "user": user1,
@@ -953,9 +988,29 @@ def main():
             }
             user_dir = os.path.join(EXPORTS_DIR, "users", user1)
             Directory.check(user_dir)
-            out_file = build_path(user_dir, "review_analysis.json")
-            JsonFile.save(out_file, export_payload)
-            console.print(f"\n[green]Saved analysis to:[/] [cyan]{out_file}[/]")
+            out_json = build_path(user_dir, "review_analysis.json")
+            out_html = build_path(user_dir, "review_analysis.html")
+
+            JsonFile.save(out_json, export_payload)
+            ReviewAnalyzerHtmlRenderer.render(
+                out_html,
+                {
+                    "metadata": metadata,
+                    "is_comparison": False,
+                    "username": user1,
+                    "generated_at": export_payload["generated_at"],
+                    "metrics": export_payload["metrics"],
+                    "top_keywords": export_payload["top_keywords"],
+                    "top_bigrams": export_payload["top_bigrams"],
+                    "longest_review": export_payload["longest_review"],
+                    "shortest_review": export_payload["shortest_review"],
+                },
+            )
+            console.print(f"\n[green]Saved JSON to:[/] [cyan]{out_json}[/]")
+            console.print(f"[green]Saved HTML report to:[/] [cyan]{out_html}[/]")
+
+            if args.open:
+                webbrowser.open(f"file:///{out_html.replace(os.sep, '/')}")
 
     else:
         # Comparison mode
@@ -976,7 +1031,16 @@ def main():
 
         display_comparison_summary(stats1, stats2, comp, console, top_n=args.top_n)
 
-        if args.export:
+        if args.export or args.open:
+            metadata = {
+                "title": __title__,
+                "description": __description__,
+                "version": __version__,
+                "author": __author__,
+                "author_url": __author_url__,
+                "created_at": __created_at__,
+                "file_name": os.path.basename(__file__),
+            }
             export_payload = {
                 "generated_at": datetime.now().isoformat(),
                 "users": [user1, user2],
@@ -1010,9 +1074,29 @@ def main():
             }
             comp_dir = os.path.join(EXPORTS_DIR, "comparisons")
             Directory.check(comp_dir)
-            out_file = build_path(comp_dir, f"{user1}_vs_{user2}_reviews.json")
-            JsonFile.save(out_file, export_payload)
-            console.print(f"\n[green]Saved comparison to:[/] [cyan]{out_file}[/]")
+            out_json = build_path(comp_dir, f"{user1}_vs_{user2}_reviews.json")
+            out_html = build_path(comp_dir, f"{user1}_vs_{user2}_reviews.html")
+
+            JsonFile.save(out_json, export_payload)
+            ReviewAnalyzerHtmlRenderer.render(
+                out_html,
+                {
+                    "metadata": metadata,
+                    "is_comparison": True,
+                    "username": f"{user1} vs {user2}",
+                    "user1": user1,
+                    "user2": user2,
+                    "generated_at": export_payload["generated_at"],
+                    "comparison": export_payload["comparison"],
+                    "stats_user1": export_payload["stats_user1"],
+                    "stats_user2": export_payload["stats_user2"],
+                },
+            )
+            console.print(f"\n[green]Saved JSON to:[/] [cyan]{out_json}[/]")
+            console.print(f"[green]Saved HTML report to:[/] [cyan]{out_html}[/]")
+
+            if args.open:
+                webbrowser.open(f"file:///{out_html.replace(os.sep, '/')}")
 
 
 if __name__ == "__main__":
