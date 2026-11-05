@@ -21,6 +21,7 @@ values you provide.
 |--------|-------------|-------|--------|
 | [`profile_editor.py`](profile_editor.py) | Interactive authenticated profile and favorites editor | `python examples/profile_editor.py [--path <cookies.json>]` | Updates the authenticated Letterboxd profile |
 | [`notification_manager.py`](notification_manager.py) | Interactive authenticated notification settings manager | `python examples/notification_manager.py [--path <cookies.json>]` | Updates the authenticated account settings |
+| [`review_analyzer.py`](review_analyzer.py) | Analyzes keyword frequencies, review metrics, and compares review styles between 2 users | `python examples/review_analyzer.py <username> [--compare-with <user2>] [--max-pages <N>] [--export]` | Rich terminal tables and JSON under `exports/` |
 | [`compare_watchlists.py`](compare_watchlists.py) | Compares the target watchlist with followed users | `python examples/compare_watchlists.py <username> [--user <user>] [--force] [--open]` | `exports/users/<username>/watchlist_comparison.json` and `.html` |
 | [`follow_stats.py`](follow_stats.py) | Finds mutual follows, followers you do not follow, and unrequited follows | `python examples/follow_stats.py <username> [--user <user>] [--open]` | `exports/users/<username>/follow_stats.json` and `.html` |
 | [`network_balance.py`](network_balance.py) | Analyzes follower/following ratios and mutual relationships | `python examples/network_balance.py <username> [--user <user>] [--force] [--open]` | `exports/users/<username>/network_balance.json` and `.html` |
