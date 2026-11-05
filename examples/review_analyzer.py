@@ -893,6 +893,11 @@ def main():
         help="Number of review pages to scrape per user (default: 5 pages = 60 reviews, 0 for all)",
     )
     parser.add_argument(
+        "--all",
+        action="store_true",
+        help="Scrape all review pages without any limit",
+    )
+    parser.add_argument(
         "--top-n",
         type=int,
         default=15,
@@ -938,7 +943,7 @@ def main():
         ).strip()
         user2 = ans if ans else None
 
-    max_p = None if args.max_pages <= 0 else args.max_pages
+    max_p = None if (args.all or args.max_pages <= 0) else args.max_pages
 
     # Scrape user 1
     with Progress(
