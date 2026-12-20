@@ -169,7 +169,7 @@ def extract_movies(
 
         if (
             page is not None
-            or len(movies) < items_per_page
+            or dom.select_one("a.next") is None
             or (max_pages and current_page >= max_pages)
         ):
             break
